@@ -1,0 +1,134 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Build & test (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain versions
+        run: |
+          gcc --version
+          cc --version
+
+      - name: Build (default)
+        run: make
+
+      - name: Unit tests
+        run: make test
+
+      - name: Unit tests (OpenMP test harness)
+        run: make test_omp
+
+      - name: Examples
+        run: make examples
+
+      - name: Precompile smoke test (offline cache warm)
+        run: ./build/vola --precompile examples/gaussian_jit.vola
+
+      - name: JIT cache concurrency (cold-cache race)
+        # Many processes hit a cold, shared cache dir at once. With the atomic
+        # publish (rename), every one must end up with a working kernel and the
+        # cache must be left clean — no torn .so, no leftover .tmp files.
+        run: |
+          cat > /tmp/race.c <<'EOF'
+          #include "vola.h"
+          #include <stdio.h>
+          #include <stdint.h>
+          int main(void) {
+              VolaState *S = vola_create(NULL);
+              vola_set_cache_dir(S, "/tmp/.vola_ci_race");
+              vola_exec(S, "@jit\nfn k(x: f64) -> f64 { x * x }\n");
+              if (vola_get_error(S)) return 2;
+              if (vola_compile_jit(S) != 0) { fprintf(stderr, "%s\n", vola_get_error(S)); return 1; }
+              typedef double (*F)(double);
+              F f = (F)(intptr_t)vola_get_jit_fn(S, "k");
+              if (!f || f(3.0) != 9.0) return 3;
+              vola_destroy(S);
+              return 0;
+          }
+          EOF
+          gcc -std=c11 -Iinclude -o /tmp/race /tmp/race.c -Lbuild -lvola -ldl -lm
+          for trial in 1 2 3; do
+            rm -rf /tmp/.vola_ci_race
+            pids=""
+            for i in $(seq 1 24); do /tmp/race & pids="$pids $!"; done
+            for p in $pids; do wait "$p" || { echo "race FAILED (trial $trial)"; exit 1; }; done
+          done
+          leftover=$(ls /tmp/.vola_ci_race | grep -c '\.tmp' || true)
+          test "$leftover" = "0" || { echo "leftover temp files in cache"; exit 1; }
+          echo "cold-cache race: ok"
+
+      - name: OpenMP library build + tests
+        # Rebuild the library itself with OpenMP so pmap/bmap run parallel,
+        # then re-run the OpenMP test harness against it.
+        run: |
+          make clean
+          USE_OPENMP=1 make
+          make test_omp
+
+  reuse:
+    name: REUSE compliance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fsfe/reuse-action@v5
+
+  windows:
+    name: Build & JIT smoke (Windows / MinGW)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc
+      - name: Compiler version
+        run: gcc --version
+      # Build directly with gcc rather than via the POSIX-oriented Makefile,
+      # so output names (.exe) and link flags (no -ldl on Windows) are explicit.
+      - name: Build CLI
+        run: gcc -std=c11 -O2 -Iinclude -Isrc cli/main.c src/vola.c src/vola_jit.c -lm -o vola.exe
+      - name: Run a script through the CLI
+        run: ./vola.exe examples/hello.vola
+      - name: JIT smoke test
+        # Exercises the Windows JIT path end to end: CreateProcess -> gcc,
+        # atomic cache publish via MoveFileEx, then LoadLibrary + GetProcAddress.
+        run: |
+          cat > smoke.c <<'EOF'
+          #include "vola.h"
+          #include <stdio.h>
+          #include <stdint.h>
+          int main(void) {
+              VolaState *S = vola_create(NULL);
+              vola_exec(S,
+                  "x = 7 // 2\n"
+                  "@jit\n"
+                  "fn sq(v: f64) -> f64 { v * v }\n");
+              if (vola_get_error(S)) { fprintf(stderr, "exec: %s\n", vola_get_error(S)); return 1; }
+              if (vola_compile_jit(S) != 0) { fprintf(stderr, "jit: %s\n", vola_get_error(S)); return 1; }
+              typedef double (*F)(double);
+              F f = (F)(intptr_t)vola_get_jit_fn(S, "sq");
+              if (!f || f(4.0) != 16.0) { fprintf(stderr, "bad jit result\n"); return 1; }
+              printf("windows jit smoke ok: sq(4) = %g\n", f(4.0));
+              vola_destroy(S);
+              return 0;
+          }
+          EOF
+          gcc -std=c11 -O2 -Iinclude -Isrc smoke.c src/vola.c src/vola_jit.c -lm -o smoke.exe
+          ./smoke.exe

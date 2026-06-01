@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Simulation configuration
+#
+# This is a plain Vola script — the host (config.c) loads it with
+# vola_exec_file() and reads these globals back through the C API.
+# Edit the values here; no recompilation of the host is needed.
+
+title = "BWR fuel pin depletion"
+
+geometry = {
+  pin_radius: 0.4096,
+  pin_pitch: 1.630,
+  n_rings: 3,
+  n_pins_per_ring: [1, 6, 12]
+}
+
+physics = {
+  flux: 1e13,
+  temperature: 600.0,
+  n_histories: 1000000,
+  n_batches: 200,
+  n_inactive: 50
+}
+
+materials = [
+  { name: "UO2",    temperature: 900.0, density: 10.97 },
+  { name: "Zry-4",  temperature: 600.0, density: 6.55 },
+  { name: "Water",  temperature: 560.0, density: 0.74 }
+]
+
+steps = [
+  { time: 3.15e7, flux: 1e13 },
+  { time: 3.15e7, flux: 5e12 },
+  { time: 6.30e7, flux: 0.0 }
+]

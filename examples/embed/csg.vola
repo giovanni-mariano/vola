@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# CSG geometry — a fuel pin built with constructive solid geometry
+#
+# create_system() and the surfaces/cells are host objects defined in C
+# (csg.c). The boolean operators (~ complement, * intersection) dispatch
+# to C functions that assemble a region tree. The script is the input deck.
+
+sys = create_system()
+
+# Create surfaces
+s1 = sys.sphere(0, 0, 0, 0.4)     # fuel pin
+s2 = sys.cylinder_z(0, 0, 0.45)   # clad inner
+s3 = sys.cylinder_z(0, 0, 0.5)    # clad outer
+s4 = sys.sphere(0, 0, 0, 50.0)    # boundary
+
+# Build regions using operator overloading
+fuel    = s1            # inside fuel sphere
+gap     = ~s1 * s2      # between fuel and clad
+clad    = ~s2 * s3      # cladding shell
+mod     = ~s3 * s4      # moderator
+outside = ~s4           # outside boundary
+
+# Define cells (region, material, [density])
+sys.cell(fuel, 1, 10.97)   # UO2
+sys.cell(gap, 0)           # void
+sys.cell(clad, 2, 6.55)    # Zircaloy
+sys.cell(mod, 3, 1.0)      # water
+sys.cell(outside, 0)       # void
+
+sys.summary()
+print("fuel region:", fuel.id())
+print("clad region:", clad.id())

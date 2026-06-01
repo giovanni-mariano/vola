@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Allocation workload
+#
+# The host (allocator.c) installs a custom allocator that counts every
+# malloc/realloc/free, then runs this script. Nothing here is special —
+# it just builds enough data structures to exercise the allocator and GC.
+
+# Build some data structures
+numbers = []
+for i in 0..1000 { push(numbers, i) }
+
+config = []
+for i in 0..100 {
+  push(config, "value_${i}")
+}
+
+# A recursive function (creates call frames)
+fn fib(n) {
+  if n < 2 { n } else { fib(n - 1) + fib(n - 2) }
+}
+result = fib(15)
+
+# Drop the big list so a later GC has garbage to collect
+config = []
+print("fib(15) = ${result}")

@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Practical example: parameter sweep using interpreted Vola.
+# Computes attenuation through a slab for different thicknesses
+# and material combinations.
+
+# ── Linear attenuation coefficients (1/cm at 1 MeV) ───────
+
+materials = {
+  lead:    0.77,
+  iron:    0.47,
+  concrete: 0.15,
+  water:   0.071,
+  air:     0.000073
+}
+
+# ── Exponential attenuation ───────────────────────────────
+
+fn attenuation(I0, mu, x) { I0 * exp(-mu * x) }
+
+# ── Sweep function ────────────────────────────────────────
+
+fn sweep_thickness(I0, mu, thicknesses) {
+  results = []
+  for x in thicknesses {
+    I = attenuation(I0, mu, x)
+    fraction = I / I0 * 100.0
+    push(results, { thickness: x, intensity: I, percent: fraction })
+  }
+  results
+}
+
+# ── Run sweeps ────────────────────────────────────────────
+
+I0 = 1.0
+thicknesses = [1, 2, 5, 10, 20, 50]
+
+print("=== Photon attenuation through lead ===")
+lead_results = sweep_thickness(I0, materials.lead, thicknesses)
+for r in lead_results {
+  print("  " + r.thickness + " cm  →  " + r.percent + "% transmitted")
+}
+
+print("\n=== Photon attenuation through water ===")
+water_results = sweep_thickness(I0, materials.water, thicknesses)
+for r in water_results {
+  print("  " + r.thickness + " cm  →  " + r.percent + "% transmitted")
+}
+
+# ── Half-value layer ──────────────────────────────────────
+
+fn hvl(mu) { log(2.0) / mu }
+
+print("\n=== Half-value layers (1 MeV photons) ===")
+for material, mu in materials {
+  print("  " + material + ": " + hvl(mu) + " cm")
+}
+
+# ── Multi-layer shield ────────────────────────────────────
+
+fn multi_layer(I0, mus, thicknesses) {
+  I = I0
+  for i in 0..len(mus) {
+    I = I * exp(-mus[i] * thicknesses[i])
+  }
+  I
+}
+
+print("\n=== Multi-layer shield ===")
+# 5 cm iron + 10 cm concrete
+I = multi_layer(1.0, [materials.iron, materials.concrete], [5, 10])
+print("5cm Fe + 10cm concrete:")
+print("  transmitted: " + I * 100.0 + "%")
+
+# Compare with single material
+I_fe = attenuation(1.0, materials.iron, 15)
+I_conc = attenuation(1.0, materials.concrete, 15)
+print("15cm Fe only:       " + I_fe * 100.0 + "%")
+print("15cm concrete only: " + I_conc * 100.0 + "%")

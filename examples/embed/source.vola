@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Configuration for the particle source simulation.
+# This script is loaded by the C host via vola_exec_file().
+
+# ── Parameters (read by host via vola_get_global / vola_get_path) ──
+
+n_particles = 100000
+
+config = {
+  domain: 10.0,
+  sigma: 2.0
+}
+
+# ── @jit function: compiled to native, called from OpenMP loop ──
+# The host gets a function pointer via vola_get_jit_fn("source")
+# and calls it millions of times from a #pragma omp parallel for.
+
+@jit
+fn source(x: f64, y: f64, sigma: f64) -> f64 {
+  r2 = x * x + y * y
+  exp(-r2 / (2.0 * sigma * sigma))
+}
+
+# ── Interpreted setup code ──────────────────────────────────────
+# This runs once at startup, before the hot loop.
+
+print("Loaded source.vola")
+print("  sigma =", config.sigma)
+print("  domain =", config.domain)
+print("  source(0,0) = exp(0) = 1.0")

@@ -1,0 +1,83 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Data structures: lists and maps with common operations.
+
+# ── Lists ─────────────────────────────────────────────────
+
+primes = [2, 3, 5, 7, 11, 13, 17, 19]
+
+print("primes:", primes)
+print("len:", len(primes))
+print("primes[0] =", primes[0])
+print("primes[4] =", primes[4])
+
+# Build a list dynamically
+squares = []
+for i in 0..10 { push(squares, i * i) }
+print("\nsquares:", squares)
+
+# Nested lists
+matrix = [
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8, 9]
+]
+print("\nmatrix[1][2] =", matrix[1][2])   # 6
+
+# Iterate over list
+print("\nIterating over primes:")
+for p in primes { print("  ", p) }
+
+# ── Maps ──────────────────────────────────────────────────
+
+config = {
+  width: 512,
+  height: 256,
+  title: "simulation",
+  enabled: true
+}
+
+print("\nconfig:", config)
+print("config.width  =", config.width)
+print("config[\"title\"]  =", config["title"])
+
+# Iterate over map keys and values
+print("\nIterating over config:")
+for k, v in config {
+  print("  " + k + " = " + v)
+}
+
+# Nested maps
+sim = {
+  geometry: {
+    xmin: -10.0,
+    xmax: 10.0,
+    resolution: 0.1
+  },
+  physics: {
+    flux: 1e13,
+    temperature: 600.0
+  }
+}
+print("\nsim.geometry.resolution =", sim.geometry.resolution)
+print("sim.physics.flux =", sim.physics.flux)
+
+# Map from a function
+fn make_point(x, y, z) {
+  { x: x, y: y, z: z }
+}
+p = make_point(1.5, 2.5, 3.5)
+print("\npoint:", p)
+
+# List of maps (common pattern for tabular data)
+materials = [
+  { name: "UO2",   density: 10.97, temp: 900 },
+  { name: "Zry-4",  density: 6.55,  temp: 600 },
+  { name: "Water",  density: 0.74,  temp: 560 }
+]
+print("\nMaterials:")
+for m in materials {
+  print("  " + m.name + ": ρ=" + m.density + " T=" + m.temp)
+}

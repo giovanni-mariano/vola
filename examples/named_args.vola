@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Named arguments: a clean way to call host functions with many parameters.
+# Named arguments use '=' syntax and are packed into a final map argument.
+
+# This Vola-side function unpacks named arguments manually.
+# In real embeddings, host C functions do this unpacking.
+# Named args arrive as a final map argument.
+fn configure(pos, kwargs) {
+  print("  positional:", pos)
+  print("  named args:")
+  for k, v in kwargs {
+    print("    " + k + " = " + v)
+  }
+}
+
+# Call with positional + named arguments.
+# Internally: configure receives pos=42 and kwargs={width:512, height:256, title:"test"}
+configure(42, width = 512, height = 256, title = "test")
+
+# Pure named arguments (positional is the first named arg)
+configure("setup", region = 3, material = 1, density = 10.97)
+
+# Named arguments use '=', map literals use ':'
+# This is intentional:
+#   { width: 512 }         — data (map literal)
+#   configure(width = 512) — call site (named argument)
+
+print("\nMap literals vs named args:")
+config = { domain: 10.0, sigma: 2.0 }
+print("  config.domain =", config.domain)
+print("  config.sigma  =", config.sigma)
+
+# Named args unpacking in a host-compatible pattern:
+# The host receives (argc, argv) where the last argv is the kwargs map.
+fn host_compatible(a, b, kwargs) {
+  print("\nhost_compatible demonstration:")
+  print("  a =", a)
+  print("  b =", b)
+  for k, v in kwargs {
+    print("  " + k + " =", v)
+  }
+}
+
+host_compatible(1.5, 2.5, extra = true, verbose = false)

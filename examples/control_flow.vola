@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Control flow: if/else, expressions, compound assignment, while, break, continue.
+
+# ── If as expression ──────────────────────────────────────
+
+x = 15
+sign = if x > 0 { "positive" } else if x == 0 { "zero" } else { "negative" }
+print(x, "is", sign)
+
+# If block returning a value
+msg = if x % 2 == 0 {
+  "even"
+} else {
+  "odd"
+}
+print(x, "is", msg)
+
+# ── While with break and continue ─────────────────────────
+
+print("\nWhile with break/continue:")
+i = 0
+while i < 20 {
+  i = i + 1
+  if i == 10 { break }
+  if i % 2 == 0 { continue }
+  print("  i =", i)
+}
+
+# ── Compound assignment ───────────────────────────────────
+
+print("\nCompound assignment:")
+n = 10
+n += 5;   print("10 + 5 =", n)
+n -= 3;   print("15 - 3 =", n)
+n *= 2;   print("12 * 2 =", n)
+n /= 4;   print("24 / 4 =", n)
+n %= 5;   print("6 % 5  =", n)
+
+# Accumulation pattern
+print("\nSummation:")
+sum = 0
+for i in 0..101 { sum += i }
+print("sum 0..100 =", sum)
+
+# ── Nested loops with break ───────────────────────────────
+
+print("\nNested loops (break at product >= 6):")
+for i in 1..4 {
+  for j in 1..4 {
+    product = i * j
+    if product >= 6 { break }
+    print("  " + i + " x " + j + " = " + product)
+  }
+}
+
+# ── Boolean logic ─────────────────────────────────────────
+
+print("\nBoolean logic:")
+t = true
+f = false
+print("true && true   =", t && t)
+print("true && false  =", t && f)
+print("false || true  =", f || t)
+print("!true          =", !t)
+
+# Short-circuit evaluation
+fn expensive() { print("  (expensive called)"); true }
+print("false && expensive():", false && expensive())
+print("true || expensive(): ", true || expensive())

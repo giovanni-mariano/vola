@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+build/
+.vola_cache/
+examples/.vola_cache/
+*.o
+*.so
+*.dll

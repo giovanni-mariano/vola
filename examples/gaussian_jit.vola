@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# @jit compilation example: Gaussian source distribution
+
+@jit
+fn gaussian(x: f64, y: f64, sigma: f64) -> f64 {
+  r2 = x * x + y * y
+  exp(-r2 / (2.0 * sigma * sigma))
+}
+
+@jit
+fn dot(a: [f64], b: [f64], n: i32) -> f64 {
+  s = 0.0
+  for i in 0..n {
+    s = s + a[i] * b[i]
+  }
+  s
+}
+
+# These functions are registered for JIT compilation.
+# When this script is run via the CLI, vola_compile_jit() is called
+# automatically after execution, compiling them to native code.
+print("@jit functions defined: gaussian, dot")
+
+# Test the interpreted versions via their definitions
+# (the JIT versions would be called from C host code)
+print("gaussian(0, 0, 1.0) =", exp(-(0.0) / 2.0))
+print("gaussian(1, 0, 1.0) =", exp(-1.0 / 2.0))

@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Vec3 host objects — methods, operator overloading, finalizers
+#
+# The Vec3 type lives in C (host_object.c). This script uses it as if
+# it were native: the host registers the constructor and the operators
+# (+ - * / - ~) and methods dispatch back into C.
+
+# Create vectors
+a = Vec3(1, 0, 0)
+b = Vec3(0, 2, 0)
+c = Vec3(0, 0, 3)
+
+# Print them — uses the C-side tostring
+print("a =", a)
+print("b =", b)
+print("c =", c)
+
+# Operator overloading (each dispatches to a C function)
+sum    = a + b        # Vec3(1, 2, 0)
+diff   = a - b        # Vec3(1, -2, 0)
+scaled = c * 2.5      # Vec3(0, 0, 7.5)
+half   = c / 2.0      # Vec3(0, 0, 1.5)
+neg    = -a           # Vec3(-1, 0, 0)
+unit   = ~b           # Vec3(0, 1, 0) — normalized
+
+print("sum    =", sum)
+print("diff   =", diff)
+print("scaled =", scaled)
+print("half   =", half)
+print("neg    =", neg)
+print("unit   =", unit)
+
+# Methods
+v = Vec3(3, 4, 0)
+print("v =", v)
+print("v.length()    =", v.length())
+print("v.normalize() =", v.normalize())
+print("a.dot(b)      =", a.dot(b))
+print("v.x, v.y, v.z =", v.x(), v.y(), v.z())
+
+# Store final results so the C host can read them back
+len    = v.length()
+dot_ab = a.dot(b)

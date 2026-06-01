@@ -1,0 +1,187 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Parametric plasma neutron source for fusion simulations.
+# Translated from open-radiation-sources/parametric-plasma-source.
+#
+# The config section runs interpreted: it builds the source profile
+# and packs all data into source_state[].
+# The @jit sample_particle function is called from OpenMP.
+
+# ── Plasma parameters ──────────────────────────
+
+plasma = {
+  major_radius: 9.06,
+  minor_radius: 2.0,
+  elongation: 1.557,
+  triangularity: 0.270,
+  shafranov: 0.44789,
+  pedestal_radius: 0.8 * 2.0,
+  ion_density_pedestal: 1.09e20,
+  ion_density_separatrix: 3e19,
+  ion_density_origin: 1.09e20,
+  ion_density_peaking: 1.0,
+  ion_temp_pedestal: 6.09,
+  ion_temp_separatrix: 0.1,
+  ion_temp_origin: 45.9,
+  ion_temp_peaking: 8.06,
+  ion_temp_beta: 6.0,
+  n_bins: 100,
+  min_toroidal_angle: 0.0,
+  max_toroidal_angle: 360.0
+}
+
+print("Plasma source configuration:")
+for k, v in plasma {
+  print("  " + k + " = " + v)
+}
+
+# ── Source interface ────────────────────────────────────────
+
+n_random = 8    # random numbers per particle
+n_output = 7    # output values per particle (x,y,z,E,u,v,w)
+
+# ── Build source profile (interpreted, runs once) ──────────
+
+pi = 3.14159265358979323846
+
+minor_r  = plasma.minor_radius
+ped_r    = plasma.pedestal_radius
+n_ped    = plasma.ion_density_pedestal
+n_sep    = plasma.ion_density_separatrix
+n_orig   = plasma.ion_density_origin
+n_peak   = plasma.ion_density_peaking
+t_ped    = plasma.ion_temp_pedestal
+t_sep    = plasma.ion_temp_separatrix
+t_orig   = plasma.ion_temp_origin
+t_peak   = plasma.ion_temp_peaking
+t_beta   = plasma.ion_temp_beta
+n_bins   = plasma.n_bins
+
+# Bosch-Hale DT cross section coefficients
+xs_c0 = 2.5663271e-18
+xs_c1 = 19.983026
+xs_c2 = 2.5077133e-2
+xs_c3 = 2.5773408e-3
+xs_c4 = 6.1880463e-5
+xs_c5 = 6.6024089e-2
+xs_c6 = 8.1215505e-3
+
+bin_width = minor_r / n_bins
+profile = []
+ion_kt = []
+total = 0.0
+
+for i in 0..n_bins {
+  r = bin_width * i
+
+  # ion density (pedestal model)
+  if r <= ped_r {
+    d = n_ped + (n_orig - n_ped) * pow(1.0 - pow(r / ped_r, 2.0), n_peak)
+  } else {
+    d = n_sep + (n_ped - n_sep) * (minor_r - r) / (minor_r - ped_r)
+  }
+
+  # ion temperature (pedestal model)
+  if r <= ped_r {
+    t = t_ped + (t_orig - t_ped) * pow(1.0 - pow(r / ped_r, t_beta), t_peak)
+  } else {
+    t = t_sep + (t_ped - t_sep) * (minor_r - r) / (minor_r - ped_r)
+  }
+
+  # DT cross section (Bosch-Hale)
+  u = 1.0 - t * (xs_c2 + t * (xs_c3 - xs_c4 * t)) / (1.0 + t * (xs_c5 + xs_c6 * t))
+  xs = xs_c0 / (pow(u, 5.0 / 6.0) * pow(t, 2.0 / 3.0))
+  xs = xs * exp(-1.0 * xs_c1 * pow(u / t, 1.0 / 3.0))
+
+  strength = d * d * xs
+  push(profile, strength)
+  push(ion_kt, sqrt(t / 1000.0))
+  total = total + strength
+}
+
+# normalise to CDF
+sum = 0.0
+for i in 0..n_bins {
+  sum = sum + profile[i]
+  profile[i] = sum / total
+}
+
+print("\nProfile built (" + n_bins + " bins, peak ion_kt = " + ion_kt[0] + ")")
+
+# ── Pack source state ──────────────────────────────────────
+#
+# Layout: [n_bins, minor_r, major_r, triang, shaf, elong,
+#          min_angle, max_angle, profile..., ion_kt...]
+
+min_angle = plasma.min_toroidal_angle * pi / 180.0
+max_angle = plasma.max_toroidal_angle * pi / 180.0
+
+source_state = [
+  n_bins, minor_r, plasma.major_radius,
+  plasma.triangularity, plasma.shafranov, plasma.elongation,
+  min_angle, max_angle
+]
+for i in 0..n_bins { push(source_state, profile[i]) }
+for i in 0..n_bins { push(source_state, ion_kt[i]) }
+
+# ── @jit: sample one particle ───────────────────────────────
+
+@jit
+fn sample_particle(out: [f64], rn: [f64], state: [f64]) -> f64 {
+  twopi = 6.28318530718
+
+  # unpack state header
+  n_bins    = int(state[0])
+  minor_r   = state[1]
+  major_r   = state[2]
+  triang    = state[3]
+  shaf      = state[4]
+  elong     = state[5]
+  min_angle = state[6]
+  max_angle = state[7]
+
+  bin_width = minor_r / n_bins
+
+  # sample radial bin from CDF (profile starts at state[8])
+  bin = n_bins - 1
+  for i in 0..n_bins {
+    if rn[0] <= state[8 + i] {
+      bin = i
+      break
+    }
+  }
+
+  # radial position within bin
+  sampled_r = bin_width * rn[1]
+  if bin > 0 { sampled_r = (bin - 1) * bin_width + bin_width * rn[1] }
+
+  # plasma R,Z
+  alpha = twopi * rn[2]
+  shift = shaf * (1.0 - pow(sampled_r / minor_r, 2.0))
+  R = major_r + sampled_r * cos(alpha + triang * sin(alpha)) + shift
+  Z = elong * sampled_r * sin(alpha)
+
+  # toroidal X,Y
+  angle = (max_angle - min_angle) * rn[3] + min_angle
+  out[0] = R * sin(angle)
+  out[1] = R * cos(angle)
+  out[2] = Z
+
+  # energy (Box-Muller) — ion_kt starts at state[8 + n_bins]
+  kt = state[8 + n_bins + bin]
+  s1 = sqrt(-2.0 * log(rn[4]))
+  s2 = cos(twopi * rn[5])
+  out[3] = 14.08 + (5.59 / 2.35) * kt * s1 * s2
+
+  # isotropic direction
+  p = acos(1.0 - 2.0 * rn[7])
+  out[4] = sin(p) * cos(twopi * rn[6])
+  out[5] = sin(p) * sin(twopi * rn[6])
+  out[6] = cos(p)
+
+  0.0
+}
+
+print("\n@jit source ready.")

@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Querying the host geometry from a script.
+#
+# query_cell() is a C function (bindings.c). It returns a map built in C,
+# and raises an error if called incorrectly. The script just uses the
+# result like any native map/list.
+
+print("Cells in the model:")
+for id in 0..3 {
+  cell = query_cell(id)
+  print("  cell ${cell.id}: ${cell.material}, density=${cell.density}")
+
+  # neighbors is a list built on the C side
+  line = "    neighbors:"
+  for n in cell.neighbors {
+    line = line + " " + n
+  }
+  print(line)
+}
+
+# Read individual fields back out
+fuel = query_cell(0)
+print("")
+print("Fuel material is ${fuel.material} at ${fuel.density} g/cm3")
+
+# Uncomment to see host-side argument validation abort the script:
+# bad = query_cell(99)

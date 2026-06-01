@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Closures: functions that capture their enclosing scope.
+# Each call to make_adder creates a new function with its own 'n'.
+#
+# NOTE: closures capture by value at creation time. Mutations to
+# captured variables after closure creation are not visible to the closure.
+
+fn make_adder(n) {
+  fn(x) { x + n }
+}
+
+add5 = make_adder(5)
+add10 = make_adder(10)
+
+print("add5(3)  =", add5(3))     # 8
+print("add10(3) =", add10(3))    # 13
+print("add5(7)  =", add5(7))     # 12
+
+# Closures can also be passed as arguments
+fn apply(f, x) { f(x) }
+fn double(x) { x * 2 }
+
+print("apply(double, 21) =", apply(double, 21))   # 42
+print("apply(add5, 100)  =", apply(add5, 100))     # 105
+
+# Closure factory with different initial values
+fn make_multiplier(k) {
+  fn(x) { k * x }
+}
+
+mul2 = make_multiplier(2)
+mul3 = make_multiplier(3)
+mul10 = make_multiplier(10)
+
+print("\nMultipliers:")
+print("  mul2(50)  =", mul2(50))
+print("  mul3(50)  =", mul3(50))
+print("  mul10(50) =", mul10(50))
+
+# Computing with closures
+fn compose(f, g) {
+  fn(x) { f(g(x)) }
+}
+
+add3 = make_adder(3)
+mul2add3 = compose(make_multiplier(2), add3)   # f(g(x)) = 2*(x+3)
+
+print("\nCompose (x+3)*2:")
+print("  compose(0) =", mul2add3(0))    # (0+3)*2 = 6
+print("  compose(7) =", mul2add3(7))    # (7+3)*2 = 20

@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# String operations, concatenation, and escape sequences.
+
+name = "Vola"
+version = 0.2
+
+# Simple concatenation
+print("Hello " + name + "!")
+print("This is " + name + " version " + version)
+
+# Building strings from expressions
+a = 3
+b = 4
+print(a + "^2 + " + b + "^2 = " + (a*a + b*b))
+
+# Complex expressions in strings
+print("sqrt(" + (a*a + b*b) + ") = " + sqrt(a*a + b*b))
+
+# Escape sequences inside strings
+print("Tab-separated:\tcol1\tcol2\tcol3")
+print("Line1\nLine2\nLine3")
+print("Backslash: \\")
+print("Quote: \"embedded quotes\"")
+
+# Building strings dynamically
+fn greet(who) { "Hello, " + who + "!" }
+print(greet("World"))
+print(greet(name))
+
+# String operations
+s = "hello " + "world"
+print("concatenation:", s)
+print("length:", len(s))
+
+# Numbers auto-coerce to strings when concatenated
+print("x = " + 42)
+print("pi = " + 3.14159)
+
+# Nested concatenation
+label = "result"
+value = 3.14159
+print(label + " = " + value)
+
+# String built from loops
+parts = []
+for i in 0..5 { push(parts, "item_" + i) }
+print("parts:", parts)
+
+# Empty string and null
+empty = ""
+print("empty length:", len(empty))
+print("null:", null)
+
+# Building a formatted table
+print("\nTable:")
+for i in 0..5 {
+  val = i * i
+  print("  i=" + i + "\tval=" + val)
+}

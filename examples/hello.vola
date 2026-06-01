@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Giovanni MARIANO
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Hello World in Vola
+
+name = "world"
+print("hello " + name)
+
+# Variables and arithmetic
+x = 42
+pi = 3.14159
+print("x =", x, "pi =", pi)
+
+# Lists
+primes = [2, 3, 5, 7, 11]
+print("primes:", primes)
+print("length:", len(primes))
+
+# Maps (configuration)
+config = {
+  flux: 1e13,
+  temperature: 600.0,
+  spectrum: "thermal"
+}
+print("flux:", config.flux)
+print("temp:", config.temperature)
+
+# Functions
+fn factorial(n) {
+  if n <= 1 { return 1 }
+  return n * factorial(n - 1)
+}
+
+print("10! =", factorial(10))
+
+# Control flow
+for i in 0..5 {
+  print("  i =", i)
+}
+
+# Higher-order functions
+fn apply(f, x) { f(x) }
+fn double(x) { x * 2 }
+print("apply(double, 21) =", apply(double, 21))
