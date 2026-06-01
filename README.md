@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2026 Giovanni MARIANO
 SPDX-License-Identifier: MPL-2.0
 -->
 
-# Vola — Small Fast Embeddable Programming Language
+# Vola — Programming Language
 
 > A tiny, zero-dependency scripting language with JIT compilation for scientific codes.
 > Embed it, script it, compile it — all from the same syntax.
@@ -37,10 +37,10 @@ print("10! =", factorial(10))
 ```
 
 ```bash
-build/vola hello.vola
+vola hello.vola
 ```
 
-## The Big Idea: Script + JIT in One File
+## Scripting + JIT 
 
 ```vola
 # ── Configuration (interpreted, once at startup) ──
@@ -96,9 +96,9 @@ gcc -O2 -fopenmp -Iinclude main.c -Lbuild -lvola -ldl -lm
 - **String internment**, compound assignment, string interpolation
 - **Lists and maps** for structured configuration data
 
-## Embedding in C — Full Example (CSG Geometry)
+## Embedding in C — CSG Geometry Example 
 
-Vola replaces Lua in particle transport codes. Host objects with operator overloading let you write CSG algebra directly in the script:
+Host objects with operator overloading let you write CSG algebra directly in the script:
 
 ```vola
 sys = create_system()
@@ -190,7 +190,7 @@ The emitted C is clean and human-readable. Compiled `.so`/`.dll` files are cache
 
 ## Safety & Resource Limits
 
-**Trust model.** A `.vola` file is a *program*, not inert data. Interpreted code runs in the embedding process, and an `@jit` function causes the host's C compiler to be invoked and the resulting shared library to be `dlopen`'d. Treat input decks the way you would treat a Lua script or a shell snippet: **run only decks you trust.** There is no sandbox. If you accept decks from untrusted sources, vet them, and consider disabling `@jit` by simply not calling `vola_compile_jit()`.
+**Trust model.** A `.vola` file is a *program*, not inert data. Interpreted code runs in the embedding process, and an `@jit` function causes the host's C compiler to be invoked and the resulting shared library to be `dlopen`'d. Treat input decks the way you would treat a shell snippet: **run only decks you trust.** There is no sandbox. If you accept decks from untrusted sources, vet them, and consider disabling `@jit` by simply not calling `vola_compile_jit()`.
 
 **Execution budget.** To stop a runaway or malicious loop from hanging an unattended batch job, cap the number of interpreter instructions per run:
 
